@@ -39,6 +39,15 @@ fwe models set turbo     # Set default model to turbo
 fwe models list          # List all available models
 ```
 
+Use `fwe languages set` to update the default language:
+
+```bash
+fwe languages set it     # Set default language to Italian
+fwe languages set en     # Set default language to English
+fwe languages set auto   # Set to auto-detect language
+fwe languages list       # List all supported languages
+```
+
 ### Using pip (Alternative)
 
 ```bash
@@ -56,6 +65,7 @@ fwe transcribe audio.mp3
 fwe record           # Record and transcribe
 fwe models list      # List available models
 fwe models set small # Set default model
+fwe languages set it # Set default language to Italian
 fwe info             # Show current configuration
 ```
 
@@ -176,6 +186,69 @@ Show the current default model.
 
 ```bash
 fwe models get
+```
+
+### languages
+
+Manage the default language for transcription.
+
+```bash
+fwe languages list    # List all supported languages
+fwe languages set it  # Set default language to Italian
+fwe languages set en  # Set default language to English
+fwe languages set auto  # Set to auto-detect language
+fwe languages get     # Show current default language
+```
+
+#### languages list
+
+List all supported languages with their codes and descriptions.
+
+```bash
+fwe languages list
+```
+
+Shows all available languages with a `*` marker next to the current default.
+
+#### languages set
+
+Set the default language. Saves to `config.yaml` in the current project directory.
+
+```bash
+fwe languages set it     # Set default to Italian
+fwe languages set en     # Set default to English
+fwe languages set auto   # Set to auto-detect
+```
+
+Examples:
+```bash
+# Set default language to English
+fwe languages set en
+
+# Set to auto-detect language
+fwe languages set auto
+
+# Verify the change
+fwe languages get
+```
+
+Available languages:
+| Code | Language |
+|------|----------|
+| auto | Auto-detect |
+| it | Italian |
+| en | English |
+| es | Spanish |
+| fr | French |
+| de | German |
+| pt | Portuguese |
+
+#### languages get
+
+Show the current default language.
+
+```bash
+fwe languages get
 ```
 
 ### devices

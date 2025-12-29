@@ -132,3 +132,19 @@ def get_supported_models() -> list:
 
 def is_valid_model(model_name: str) -> bool:
     return model_name in get_supported_models()
+
+
+def get_supported_languages() -> list:
+    return [
+        ("auto", "Auto-detect language"),
+        ("it", "Italian"),
+        ("en", "English"),
+        ("es", "Spanish"),
+        ("fr", "French"),
+        ("de", "German"),
+        ("pt", "Portuguese"),
+    ]
+
+
+def is_valid_language(language_code: str) -> bool:
+    return any(code == language_code for code, _ in get_supported_languages())
