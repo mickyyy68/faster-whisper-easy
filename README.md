@@ -10,40 +10,46 @@ A simple and powerful CLI for faster-whisper transcription with support for audi
 - **Word Timestamps**: Get precise word-level timestamps for subtitles
 - **Configuration Files**: YAML-based configuration for easy customization
 - **Multiple Models**: Support for all Whisper model sizes including distil-whisper variants
+- **Short Command**: Simple `fwe` command for quick access
 
 ## Installation
 
+### Using uv (Recommended)
+
 ```bash
-pip install -r requirements.txt
+# Clone or navigate to the project
+cd faster-whisper-easy
+
+# Create virtual environment and install dependencies
+uv venv
+source .venv/bin/activate
+uv pip install -e .
 ```
 
-Or install in development mode:
+### Using pip (Alternative)
 
 ```bash
+pip install -r requirements.txt
 pip install -e .
 ```
 
 ## Quick Start
 
-### Transcribe an audio file
+### Using the `fwe` command
+
+```bash
+fwe --help           # Show all commands
+fwe transcribe audio.mp3
+fwe record           # Record and transcribe
+fwe models           # List available models
+```
+
+### Using python -m src.cli
 
 ```bash
 python -m src.cli transcribe audio.mp3
-python -m src.cli transcribe audio.wav --model small --language en --output text
-```
-
-### Record and transcribe
-
-```bash
+python -m src.cli transcribe audio.wav --model small --language en
 python -m src.cli record
-```
-
-### Get help
-
-```bash
-python -m src.cli --help
-python -m src.cli transcribe --help
-python -m src.cli record --help
 ```
 
 ## Commands
@@ -53,7 +59,7 @@ python -m src.cli record --help
 Transcribe an audio file.
 
 ```bash
-python -m src.cli transcribe AUDIO_FILE [OPTIONS]
+fwe transcribe AUDIO_FILE [OPTIONS]
 ```
 
 Options:
@@ -67,12 +73,20 @@ Options:
 - `-o, --output`: Output file path
 - `--format`: Output format (text, json, srt, vtt)
 
+Examples:
+```bash
+fwe transcribe audio.mp3
+fwe transcribe audio.wav --model small --language en
+fwe transcribe audio.mp3 --format json --output result.json
+fwe transcribe audio.mp3 --vad --word-timestamps
+```
+
 ### record
 
 Record audio from microphone and transcribe.
 
 ```bash
-python -m src.cli record [OPTIONS]
+fwe record [OPTIONS]
 ```
 
 Options:
@@ -84,12 +98,19 @@ Options:
 - `-o, --output`: Output audio file path
 - `--format`: Transcription output format
 
+Examples:
+```bash
+fwe record
+fwe record --model tiny --language en
+fwe record --duration 30 --output recording.wav
+```
+
 ### models
 
 List all supported Whisper models.
 
 ```bash
-python -m src.cli models
+fwe models
 ```
 
 ### devices
@@ -97,7 +118,7 @@ python -m src.cli models
 List available audio devices.
 
 ```bash
-python -m src.cli devices
+fwe devices
 ```
 
 ### info
@@ -105,7 +126,7 @@ python -m src.cli devices
 Show current configuration and model info.
 
 ```bash
-python -m src.cli info
+fwe info
 ```
 
 ## Configuration File
@@ -128,7 +149,7 @@ output_dir: ./output
 Use it with:
 
 ```bash
-python -m src.cli transcribe audio.mp3 -c config.yaml
+fwe transcribe audio.mp3 -c config.yaml
 ```
 
 ## Supported Models
