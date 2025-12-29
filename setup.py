@@ -31,7 +31,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "faster-whisper-easy=faster_whisper_easy.cli:cli",
+            "fwe=cli:cli",
         ],
     },
     classifiers=[
