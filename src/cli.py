@@ -164,14 +164,53 @@ def transcribe(
     default="text",
     help="Transcription output format",
 )
+@click.option(
+    "--audio-device",
+    type=int,
+    default=None,
+    help="Audio input device index (use 'fwe devices' to list devices)",
+)
+@click.option(
+    "--sample-rate",
+    type=int,
+    default=None,
+    help="Sample rate in Hz (auto-detected if not specified)",
+)
 @click.pass_context
-def record(ctx, model, device, compute_type, language, duration, output, output_format):
+def record(
+    ctx,
+    model,
+    device,
+    compute_type,
+    language,
+    duration,
+    output,
+    output_format,
+    audio_device,
+    sample_rate,
+):
     click.echo("=== Audio Recording ===")
-    click.echo("Press ENTER to start recording...")
-    input()
 
     try:
-        recorder = AudioRecorder()
+        from audio_recorder import get_default_input_device, get_audio_devices
+
+        if audio_device is None:
+            audio_device = get_default_input_device()
+
+        if sample_rate is None:
+            click.echo(f"Using default audio device (index: {audio_device})")
+            click.echo("Sample rate will be auto-detected for best performance.")
+        else:
+            click.echo(f"Using sample rate: {sample_rate} Hz")
+
+        click.echo("Press ENTER to start recording...")
+        input()
+
+        recorder = AudioRecorder(sample_rate=sample_rate, device=audio_device)
+
+        if sample_rate is None:
+            click.echo(f"Auto-detected sample rate: {recorder.sample_rate} Hz")
+
         audio_buffer = recorder.record(duration=duration)
 
         if not audio_buffer:
@@ -250,17 +289,43 @@ def models(ctx):
 def devices(ctx):
     click.echo("=== Audio Devices ===")
     try:
-        from audio_recorder import get_audio_devices
+        from audio_recorder import get_audio_devices, AudioRecorder
 
         devices = get_audio_devices()
 
+        if not devices["input"]:
+            click.echo("No input devices found!")
+            return
+
         click.echo("\nInput Devices:")
         for i, device in enumerate(devices["input"]):
-            click.echo(f"  [{i}] {device['name']}")
+            name = device.get("name", "Unknown")
+            channels = device.get("max_input_channels", 0)
+            default_sr = device.get("default_samplerate", "Unknown")
 
-        click.echo("\nOutput Devices:")
-        for i, device in enumerate(devices["output"]):
-            click.echo(f"  [{i}] {device['name']}")
+            click.echo(f"  [{device['index']}] {name}")
+            click.echo(f"      Channels: {channels}")
+            click.echo(f"      Default Sample Rate: {default_sr} Hz")
+
+            if device["index"] is not None:
+                try:
+                    recorder = AudioRecorder(device=device["index"])
+                    supported_rates = recorder.get_supported_sample_rates(
+                        device["index"]
+                    )
+                    if supported_rates:
+                        click.echo(
+                            f"      Supported Rates: {', '.join(map(str, supported_rates))} Hz"
+                        )
+                except:
+                    pass
+
+        if devices["output"]:
+            click.echo("\nOutput Devices:")
+            for i, device in enumerate(devices["output"]):
+                click.echo(f"  [{device['index']}] {device.get('name', 'Unknown')}")
+
+        click.echo("\nUse: fwe record --audio-device <index> --sample-rate <rate>")
 
     except Exception as e:
         click.echo(f"Error getting devices: {e}", err=True)

@@ -97,12 +97,15 @@ Options:
 - `--duration`: Recording duration in seconds (optional)
 - `-o, --output`: Output audio file path
 - `--format`: Transcription output format
+- `--audio-device`: Audio input device index
+- `--sample-rate`: Sample rate in Hz (auto-detected if not specified)
 
 Examples:
 ```bash
 fwe record
 fwe record --model tiny --language en
 fwe record --duration 30 --output recording.wav
+fwe record --audio-device 0 --sample-rate 44100
 ```
 
 ### models
@@ -115,10 +118,15 @@ fwe models
 
 ### devices
 
-List available audio devices.
+List available audio devices with their supported sample rates.
 
 ```bash
 fwe devices
+```
+
+Use the device index and sample rate with the record command:
+```bash
+fwe record --audio-device 0 --sample-rate 44100
 ```
 
 ### info
