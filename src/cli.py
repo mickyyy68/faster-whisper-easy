@@ -9,6 +9,9 @@ from config import (
     WHISPER_MODEL_SIZE,
     WHISPER_DEVICE,
     WHISPER_COMPUTE_TYPE,
+    update_config_file,
+    is_valid_model,
+    get_supported_models,
 )
 from whisper_service import WhisperService
 from audio_recorder import AudioRecorder
@@ -257,9 +260,16 @@ def record(
         sys.exit(1)
 
 
-@cli.command()
+@cli.group()
+def models():
+    """Manage Whisper models"""
+    pass
+
+
+@models.command(name="list")
 @click.pass_context
-def models(ctx):
+def models_list(ctx):
+    """List all supported Whisper models"""
     click.echo("=== Supported Whisper Models ===")
     models = [
         ("tiny", "Smallest, fastest model (~39 MB)"),
@@ -276,12 +286,44 @@ def models(ctx):
         ("large-v3", "Whisper v3 large"),
         ("turbo", "Optimized small model (~310 MB)"),
         ("distil-large-v3", "Distil Whisper large v3"),
-        ("distil-medium.en", "Distil Whisper medium English"),
-        ("distil-small.en", "Distil Whisper small English"),
+        ("distil-medium.en", "Distilled medium English"),
+        ("distil-small.en", "Distilled small English"),
     ]
 
+    current_model = WHISPER_MODEL_SIZE
     for model, desc in models:
-        click.echo(f"  {model:20s} - {desc}")
+        marker = "*" if model == current_model else " "
+        click.echo(f"  {marker} {model:20s} - {desc}")
+
+    click.echo(f"\nCurrent default: {current_model}")
+    click.echo("Use 'fwe models set <model>' to change default")
+
+
+@models.command(name="set")
+@click.argument("model_name")
+@click.pass_context
+def models_set(ctx, model_name):
+    """Set the default Whisper model"""
+    if not is_valid_model(model_name):
+        click.echo(f"Error: Invalid model '{model_name}'", err=True)
+        click.echo("\nValid models:")
+        for model in get_supported_models():
+            click.echo(f"  - {model}")
+        sys.exit(1)
+
+    config_path = update_config_file("model_size", model_name)
+
+    click.echo(f"✓ Default model set to: {model_name}")
+    click.echo(f"\nConfiguration saved to: {config_path}")
+    click.echo("\nTo use the new default, restart your terminal or run:")
+    click.echo(f"  source ~/.bashrc  # or ~/.zshrc")
+
+
+@models.command(name="get")
+@click.pass_context
+def models_get(ctx):
+    """Show the current default model"""
+    click.echo(f"Current default model: {WHISPER_MODEL_SIZE}")
 
 
 @cli.command()
@@ -338,6 +380,7 @@ def info(ctx):
     click.echo(f"Default Model: {WHISPER_MODEL_SIZE}")
     click.echo(f"Default Device: {WHISPER_DEVICE}")
     click.echo(f"Default Compute Type: {WHISPER_COMPUTE_TYPE}")
+    click.echo(f"Default Language: it")
 
     try:
         whisper = WhisperService()
@@ -346,6 +389,7 @@ def info(ctx):
 
         click.echo(f"\nSupported Models: {len(models)}")
         click.echo(f"Supported Compute Types for {WHISPER_DEVICE}: {compute_types}")
+        click.echo("\nUse 'fwe models' to manage models")
 
     except Exception as e:
         click.echo(f"Note: Could not load model info ({e})")
