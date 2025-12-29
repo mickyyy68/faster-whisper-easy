@@ -9,6 +9,12 @@ from config import (
     WHISPER_MODEL_SIZE,
     WHISPER_DEVICE,
     WHISPER_COMPUTE_TYPE,
+    LANGUAGE,
+    update_config_file,
+    is_valid_model,
+    get_supported_models,
+    is_valid_language,
+    get_supported_languages,
 )
 from whisper_service import WhisperService
 from audio_recorder import AudioRecorder
@@ -42,7 +48,9 @@ def cli(ctx, config, verbose):
     default=WHISPER_COMPUTE_TYPE,
     help="Compute type (int8, float16, etc.)",
 )
-@click.option("--language", "-l", default=None, help="Language code (e.g., en, it, es)")
+@click.option(
+    "--language", "-l", default=LANGUAGE, help="Language code (e.g., en, it, es)"
+)
 @click.option("--beam-size", "-b", default=5, help="Beam size for decoding")
 @click.option("--vad/--no-vad", default=False, help="Enable VAD filter")
 @click.option(
@@ -154,7 +162,7 @@ def transcribe(
     "--device", "-d", default=WHISPER_DEVICE, help="Device to use (cpu, cuda)"
 )
 @click.option("--compute-type", "-t", default=WHISPER_COMPUTE_TYPE, help="Compute type")
-@click.option("--language", "-l", default=None, help="Language code")
+@click.option("--language", "-l", default=LANGUAGE, help="Language code")
 @click.option("--duration", type=float, help="Recording duration in seconds (optional)")
 @click.option("--output", "-o", type=click.Path(), help="Output audio file path")
 @click.option(
@@ -257,9 +265,16 @@ def record(
         sys.exit(1)
 
 
-@cli.command()
+@cli.group()
+def models():
+    """Manage Whisper models"""
+    pass
+
+
+@models.command(name="list")
 @click.pass_context
-def models(ctx):
+def models_list(ctx):
+    """List all supported Whisper models"""
     click.echo("=== Supported Whisper Models ===")
     models = [
         ("tiny", "Smallest, fastest model (~39 MB)"),
@@ -276,12 +291,44 @@ def models(ctx):
         ("large-v3", "Whisper v3 large"),
         ("turbo", "Optimized small model (~310 MB)"),
         ("distil-large-v3", "Distil Whisper large v3"),
-        ("distil-medium.en", "Distil Whisper medium English"),
-        ("distil-small.en", "Distil Whisper small English"),
+        ("distil-medium.en", "Distilled medium English"),
+        ("distil-small.en", "Distilled small English"),
     ]
 
+    current_model = WHISPER_MODEL_SIZE
     for model, desc in models:
-        click.echo(f"  {model:20s} - {desc}")
+        marker = "*" if model == current_model else " "
+        click.echo(f"  {marker} {model:20s} - {desc}")
+
+    click.echo(f"\nCurrent default: {current_model}")
+    click.echo("Use 'fwe models set <model>' to change default")
+
+
+@models.command(name="set")
+@click.argument("model_name")
+@click.pass_context
+def models_set(ctx, model_name):
+    """Set the default Whisper model"""
+    if not is_valid_model(model_name):
+        click.echo(f"Error: Invalid model '{model_name}'", err=True)
+        click.echo("\nValid models:")
+        for model in get_supported_models():
+            click.echo(f"  - {model}")
+        sys.exit(1)
+
+    config_path = update_config_file("model_size", model_name)
+
+    click.echo(f"✓ Default model set to: {model_name}")
+    click.echo(f"\nConfiguration saved to: {config_path}")
+    click.echo("\nTo use the new default, restart your terminal or run:")
+    click.echo(f"  source ~/.bashrc  # or ~/.zshrc")
+
+
+@models.command(name="get")
+@click.pass_context
+def models_get(ctx):
+    """Show the current default model"""
+    click.echo(f"Current default model: {WHISPER_MODEL_SIZE}")
 
 
 @cli.command()
@@ -338,6 +385,7 @@ def info(ctx):
     click.echo(f"Default Model: {WHISPER_MODEL_SIZE}")
     click.echo(f"Default Device: {WHISPER_DEVICE}")
     click.echo(f"Default Compute Type: {WHISPER_COMPUTE_TYPE}")
+    click.echo(f"Default Language: {LANGUAGE}")
 
     try:
         whisper = WhisperService()
@@ -346,9 +394,57 @@ def info(ctx):
 
         click.echo(f"\nSupported Models: {len(models)}")
         click.echo(f"Supported Compute Types for {WHISPER_DEVICE}: {compute_types}")
+        click.echo("\nUse 'fwe models' to manage models")
+        click.echo("Use 'fwe languages' to manage default language")
 
     except Exception as e:
         click.echo(f"Note: Could not load model info ({e})")
+
+
+@cli.group()
+def languages():
+    """Manage default language"""
+    pass
+
+
+@languages.command(name="list")
+@click.pass_context
+def languages_list(ctx):
+    """List all supported languages"""
+    click.echo("=== Supported Languages ===")
+
+    current_lang = LANGUAGE
+    for code, name in get_supported_languages():
+        marker = "*" if code == current_lang else " "
+        click.echo(f"  {marker} {code:10s} - {name}")
+
+    click.echo(f"\nCurrent default: {current_lang}")
+    click.echo("Use 'fwe languages set <code>' to change default")
+
+
+@languages.command(name="set")
+@click.argument("language_code")
+@click.pass_context
+def languages_set(ctx, language_code):
+    """Set the default language"""
+    if not is_valid_language(language_code):
+        click.echo(f"Error: Invalid language code '{language_code}'", err=True)
+        click.echo("\nValid languages:")
+        for code, name in get_supported_languages():
+            click.echo(f"  - {code:10s} ({name})")
+        sys.exit(1)
+
+    config_path = update_config_file("language", language_code)
+
+    click.echo(f"✓ Default language set to: {language_code}")
+    click.echo(f"\nConfiguration saved to: {config_path}")
+
+
+@languages.command(name="get")
+@click.pass_context
+def languages_get(ctx):
+    """Show the current default language"""
+    click.echo(f"Current default language: {LANGUAGE}")
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
 src/__pycache__
 src/faster_whisper_easy.egg-info/
 venv
+config.yaml

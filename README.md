@@ -26,6 +26,28 @@ source .venv/bin/activate
 uv pip install -e .
 ```
 
+### Configuration
+
+The project uses `config.yaml` in the current working directory for configuration. This allows different projects to have different default settings.
+
+Use `fwe models set` to update the default model:
+
+```bash
+fwe models set small     # Set default model to small
+fwe models set medium    # Set default model to medium
+fwe models set turbo     # Set default model to turbo
+fwe models list          # List all available models
+```
+
+Use `fwe languages set` to update the default language:
+
+```bash
+fwe languages set it     # Set default language to Italian
+fwe languages set en     # Set default language to English
+fwe languages set auto   # Set to auto-detect language
+fwe languages list       # List all supported languages
+```
+
 ### Using pip (Alternative)
 
 ```bash
@@ -41,7 +63,10 @@ pip install -e .
 fwe --help           # Show all commands
 fwe transcribe audio.mp3
 fwe record           # Record and transcribe
-fwe models           # List available models
+fwe models list      # List available models
+fwe models set small # Set default model
+fwe languages set it # Set default language to Italian
+fwe info             # Show current configuration
 ```
 
 ### Using python -m src.cli
@@ -110,10 +135,120 @@ fwe record --audio-device 0 --sample-rate 44100
 
 ### models
 
-List all supported Whisper models.
+Manage Whisper models (list, set, get).
 
 ```bash
-fwe models
+fwe models list    # List all supported models
+fwe models set <model>  # Set the default model
+fwe models get     # Show current default model
+```
+
+#### models list
+
+List all supported Whisper models with their sizes and descriptions.
+
+```bash
+fwe models list
+```
+
+Shows all available models with a `*` marker next to the current default.
+
+#### models set
+
+Set the default Whisper model. Saves to `config.yaml` in the current project directory.
+
+```bash
+fwe models set small
+fwe models set medium
+fwe models set turbo
+```
+
+Examples:
+```bash
+# Set default to small
+fwe models set small
+
+# Set default to turbo (fast and accurate)
+fwe models set turbo
+
+# Verify the change
+fwe info
+```
+
+Note: After changing the default model, you may need to restart your terminal or run:
+```bash
+source ~/.bashrc  # or ~/.zshrc
+```
+
+#### models get
+
+Show the current default model.
+
+```bash
+fwe models get
+```
+
+### languages
+
+Manage the default language for transcription.
+
+```bash
+fwe languages list    # List all supported languages
+fwe languages set it  # Set default language to Italian
+fwe languages set en  # Set default language to English
+fwe languages set auto  # Set to auto-detect language
+fwe languages get     # Show current default language
+```
+
+#### languages list
+
+List all supported languages with their codes and descriptions.
+
+```bash
+fwe languages list
+```
+
+Shows all available languages with a `*` marker next to the current default.
+
+#### languages set
+
+Set the default language. Saves to `config.yaml` in the current project directory.
+
+```bash
+fwe languages set it     # Set default to Italian
+fwe languages set en     # Set default to English
+fwe languages set auto   # Set to auto-detect
+```
+
+Examples:
+```bash
+# Set default language to English
+fwe languages set en
+
+# Set to auto-detect language
+fwe languages set auto
+
+# Verify the change
+fwe languages get
+```
+
+Available languages:
+| Code | Language |
+|------|----------|
+| auto | Auto-detect |
+| it | Italian |
+| en | English |
+| es | Spanish |
+| fr | French |
+| de | German |
+| pt | Portuguese |
+
+#### languages get
+
+Show the current default language.
+
+```bash
+fwe languages get
 ```
 
 ### devices
@@ -139,14 +274,16 @@ fwe info
 
 ## Configuration File
 
-Create a `config.yaml` file to customize defaults:
+The project uses `config.yaml` for configuration. The file is located in the current working directory (per-project).
+
+### Default Configuration
 
 ```yaml
 model_size: small
 device: cpu
 compute_type: int8
 beam_size: 5
-language: en
+language: it
 vad_filter: false
 vad_min_silence_ms: 500
 word_timestamps: false
@@ -154,10 +291,15 @@ batch_size: 16
 output_dir: ./output
 ```
 
-Use it with:
+### Setting the Default Model
+
+Use the `fwe models set` command to change the default model:
 
 ```bash
-fwe transcribe audio.mp3 -c config.yaml
+fwe models set small
+```
+
+This updates `config.yaml` automatically. The config file takes priority over environment variables.
 ```
 
 ## Supported Models
